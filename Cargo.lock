@@ -227,7 +227,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "659579df697b372ef9e36f02fcbb41f6d6f157dcec7db9c9618fa0f23cf0fc20"
 
 [[package]]
-name = "mount-vm"
+name = "mount-guard"
 version = "0.1.0"
 dependencies = [
  "anyhow",

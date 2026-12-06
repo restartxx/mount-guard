@@ -2,7 +2,7 @@ use std::sync::mpsc;
 
 use anyhow::{Context, Ok, Result, ensure};
 use clap::{CommandFactory, Parser};
-use mount_vm::{Args, Comandos, rclone_server, ssh_check, ssh_mount, umount};
+use mount_guard::{Args, Comandos, rclone_server, ssh_check, ssh_mount, umount};
 use rand::random_range;
 use which::which;
 
@@ -61,7 +61,6 @@ fn main() -> Result<()> {
             drop(ssh_mount_child_guard);
             drop(rclone_server_child_guard);
             for _i in 0..3 {
-                println!("umount tent...");
                 if umount(&mount_path, &ssh_host).ok().is_some() {
                     break;
                 }

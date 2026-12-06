@@ -53,7 +53,7 @@ pub struct Args {
 #[derive(Subcommand)]
 pub enum Comandos {
     Umount {
-        #[arg(short, long, default_value = "/home/ubuntu/mnt/termux")]
+        #[arg(short, long, default_value = "/home/ubuntu/mnt/mount-guard")]
         path: String,
 
         #[arg(short, long, default_value = "oracle-vm")]
@@ -66,7 +66,7 @@ pub enum Comandos {
         #[arg(long)]
         read_only: bool,
 
-        #[arg(default_value = "/home/ubuntu/mnt/termux", long)]
+        #[arg(default_value = "/home/ubuntu/mnt/mount-guard", long)]
         mount_path: String,
 
         #[arg(long, default_value = "oracle-vm")]
@@ -107,7 +107,7 @@ pub fn umount(path: &str, ssh_host: &str) -> Result<Output> {
         return Ok(ssh_umount_cmd);
     }
 
-    println!("Desmontado com sucesso!");
+    println!("\nDesmontado com sucesso!");
     Ok(ssh_umount_cmd)
 }
 

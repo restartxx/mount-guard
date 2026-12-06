@@ -1,5 +1,5 @@
 [package]
-name = "mount-vm"
+name = "mount-guard"
 version = "0.1.0"
 edition = "2024"
 
