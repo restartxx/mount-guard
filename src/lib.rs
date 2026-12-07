@@ -84,7 +84,7 @@ pub fn umount(path: &str, ssh_host: &str) -> Result<Output> {
     let mut ssh_bind = Command::new("ssh");
     let ssh_umount_cmd = ssh_bind
         .arg(ssh_host)
-        .arg(format!("fusermount -u '{}'", path))
+        .arg(format!("fusermount -u '{}'", quote(path)))
         .output()?;
 
     if !ssh_umount_cmd.status.success()
@@ -176,7 +176,7 @@ pub fn ssh_check(ssh_host: &str, mount_path: &str) -> Result<()> {
         .arg(ssh_host)
         .arg(format!(
             "[ -L '{}' ] && echo symlink:y || echo symlink:n; mkdir -p '{}' || exit 1; mountpoint -q '{}' && echo mounted:y || echo mounted:n; [ -z \"$(ls -A '{}')\" ] && echo empty:y || echo empty:n",
-            mount_path, mount_path, mount_path, mount_path
+            quote(mount_path), quote(mount_path), quote(mount_path), quote(mount_path)
         ))
         .output()?;
 
@@ -223,7 +223,8 @@ pub fn ssh_mount(
 ) -> Result<Guard> {
     let mut cmd = format!(
         "rclone mount ':webdav,url=\"{}\":' '{}' --log-level ERROR",
-        url, mount_path
+        url,
+        quote(mount_path)
     );
 
     if let Some(flags) = mount_flags {
@@ -263,4 +264,8 @@ pub fn ssh_mount(
     Ok(Guard {
         child: Some(ssh_mount_child),
     })
+}
+
+fn quote(s: &str) -> String {
+    format!("'{}'", s.replace('\'', "'\\''"))
 }
