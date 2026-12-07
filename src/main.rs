@@ -2,24 +2,23 @@ use std::{sync::mpsc, thread::sleep, time::Duration};
 
 use anyhow::{Context, Result, ensure};
 use clap::{CommandFactory, Parser};
-use mount_guard::{Args, Comandos, rclone_server, ssh_check, ssh_mount, umount};
+use mount_guard::{Args, Commands, rclone_server, ssh_check, ssh_mount, umount};
 use rand::random_range;
 use which::which;
 
 fn main() -> Result<()> {
     let cli = Args::parse();
 
-    which("rclone")
-        .context("'rclone' comando não encontrado no sistema! Instale e tente novamente.")?;
-    which("ssh").context("'ssh' comando não encontrado no sistema! Instale e tente novamente.")?;
+    which("rclone").context("'rclone' command not found on system! Install it and try again.")?;
+    which("ssh").context("'ssh' command not found on system! Install it and try again.")?;
 
-    match cli.comando {
-        Some(Comandos::Umount { path, ssh_host }) => {
+    match cli.command {
+        Some(Commands::Umount { path, ssh_host }) => {
             umount(path.trim(), &ssh_host)?;
             return Ok(());
         }
 
-        Some(Comandos::Mount {
+        Some(Commands::Mount {
             local_path,
             read_only,
             mount_path,
@@ -28,8 +27,8 @@ fn main() -> Result<()> {
             mount_flags,
         }) => {
             ensure!(
-                &local_path.is_dir(),
-                "O caminho {} fornecido não é valido!",
+                local_path.is_dir(),
+                "Provided path {} is not a valid directory!",
                 local_path.display()
             );
 
@@ -44,22 +43,21 @@ fn main() -> Result<()> {
 
             ssh_check(&ssh_host, &mount_path)?;
 
-            let rclone_server_child_guard =
-                rclone_server(&url, &addr, server_flags, &local_path, read_only)?;
+            let rclone_guard = rclone_server(&url, &addr, server_flags, &local_path, read_only)?;
 
-            let ssh_mount_child_guard = ssh_mount(port, &ssh_host, &mount_path, mount_flags, &url)?;
+            let ssh_mount_guard = ssh_mount(port, &ssh_host, &mount_path, mount_flags, &url)?;
 
-            println!("Pressione ctrl + c para fechar o processo de forma limpa.");
+            println!("Press ctrl + c to close the process cleanly.");
 
             if let Err(e) = rx.recv() {
-                drop(ssh_mount_child_guard);
-                drop(rclone_server_child_guard);
+                drop(ssh_mount_guard);
+                drop(rclone_guard);
                 let _ = umount(&mount_path, &ssh_host);
                 return Err(e.into());
             }
 
-            drop(ssh_mount_child_guard);
-            drop(rclone_server_child_guard);
+            drop(ssh_mount_guard);
+            drop(rclone_guard);
             for i in 0..3 {
                 if umount(&mount_path, &ssh_host).ok().is_some() {
                     break;
@@ -68,7 +66,7 @@ fn main() -> Result<()> {
                     sleep(Duration::from_millis(300));
                 }
             }
-            println!("\nSaindo...");
+            println!("\nExiting...");
         }
         None => {
             Args::command().print_long_help()?;
