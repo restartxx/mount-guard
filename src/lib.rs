@@ -1,12 +1,12 @@
 use std::{
-    io::read_to_string,
+    io::{Read, read_to_string},
     path::PathBuf,
     process::{Child, Command, Output, Stdio},
     thread::{self, sleep},
     time::{Duration, Instant},
 };
 
-use anyhow::{Context, Ok, Result, bail};
+use anyhow::{Context, Result, bail};
 use clap::Subcommand;
 use rustix::process::{Pid, Signal, kill_process};
 
@@ -24,7 +24,7 @@ impl Drop for Guard {
             return;
         }
 
-        if let std::result::Result::Ok(pid) = i32::try_from(child.id())
+        if let Ok(pid) = i32::try_from(child.id())
             && let Some(pid) = Pid::from_raw(pid)
         {
             let _ = kill_process(pid, Signal::TERM);
@@ -84,7 +84,7 @@ pub fn umount(path: &str, ssh_host: &str) -> Result<Output> {
     let mut ssh_bind = Command::new("ssh");
     let ssh_umount_cmd = ssh_bind
         .arg(ssh_host)
-        .arg(format!("fusermount -u '{}'", quote(path)))
+        .arg(format!("fusermount -u {}", quote(path)))
         .output()?;
 
     if !ssh_umount_cmd.status.success()
@@ -150,7 +150,7 @@ pub fn rclone_server(
             );
         }
 
-        if let std::result::Result::Ok(resp) = minreq::get(url).with_timeout(1).send()
+        if let Ok(resp) = minreq::get(url).with_timeout(1).send()
             && resp.status_code == 200
         {
             println!("rclone esta up!");
@@ -158,10 +158,24 @@ pub fn rclone_server(
         } else if start.elapsed() > Duration::from_secs(5) {
             rclone_server_child.kill()?;
             rclone_server_child.wait()?;
-            bail!("rclone não subiu a tempo");
+
+            if let Some(stderr) = rclone_server_child.stderr.take()
+                && let Ok(stderr_txt) = read_to_string(stderr)
+            {
+                bail!("rclone não subiu a tempo!\nError: {}", stderr_txt);
+            }
+
+            bail!("rclone não subiu a tempo!\nSem mensagem de pelo rclone...");
         }
 
         thread::sleep(Duration::from_millis(100));
+    }
+
+    if let Some(mut s) = rclone_server_child.stderr.take() {
+        thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = s.read_to_end(&mut buf);
+        });
     }
 
     println!("Rclone server em: {}", url);
@@ -175,7 +189,7 @@ pub fn ssh_check(ssh_host: &str, mount_path: &str) -> Result<()> {
     let ssh_mp_check = Command::new("ssh")
         .arg(ssh_host)
         .arg(format!(
-            "[ -L '{}' ] && echo symlink:y || echo symlink:n; mkdir -p '{}' || exit 1; mountpoint -q '{}' && echo mounted:y || echo mounted:n; [ -z \"$(ls -A '{}')\" ] && echo empty:y || echo empty:n",
+            "[ -L {} ] && echo symlink:y || echo symlink:n; mkdir -p {} || exit 1; mountpoint -q {} && echo mounted:y || echo mounted:n; [ -z \"$(ls -A {})\" ] && echo empty:y || echo empty:n",
             quote(mount_path), quote(mount_path), quote(mount_path), quote(mount_path)
         ))
         .output()?;
@@ -222,7 +236,7 @@ pub fn ssh_mount(
     url: &str,
 ) -> Result<Guard> {
     let mut cmd = format!(
-        "rclone mount ':webdav,url=\"{}\":' '{}' --log-level ERROR",
+        "rclone mount ':webdav,url=\"{}\":' {} --log-level ERROR",
         url,
         quote(mount_path)
     );
@@ -236,16 +250,16 @@ pub fn ssh_mount(
 
     let mut ssh_bind = Command::new("ssh");
     let ssh_mount = ssh_bind
-        .arg("-R")
-        .arg(format!("{}:127.0.0.1:{}", port, port))
-        .arg(ssh_host)
-        .arg(&cmd)
         .arg("-o")
         .arg("ExitOnForwardFailure=yes")
         .arg("-o")
         .arg("ServerAliveInterval=30")
         .arg("-o")
         .arg("ServerAliveCountMax=3")
+        .arg("-R")
+        .arg(format!("{}:127.0.0.1:{}", port, port))
+        .arg(ssh_host)
+        .arg(&cmd)
         .stderr(Stdio::piped());
 
     let mut ssh_mount_child = ssh_mount.spawn()?;
@@ -259,6 +273,13 @@ pub fn ssh_mount(
             status,
             stderr_texto
         );
+    }
+
+    if let Some(mut s) = ssh_mount_child.stderr.take() {
+        thread::spawn(move || {
+            let mut buf = Vec::new();
+            let _ = s.read_to_end(&mut buf);
+        });
     }
 
     Ok(Guard {

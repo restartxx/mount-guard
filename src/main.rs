@@ -1,6 +1,6 @@
 use std::{sync::mpsc, thread::sleep, time::Duration};
 
-use anyhow::{Context, Ok, Result, ensure};
+use anyhow::{Context, Result, ensure};
 use clap::{CommandFactory, Parser};
 use mount_guard::{Args, Comandos, rclone_server, ssh_check, ssh_mount, umount};
 use rand::random_range;
