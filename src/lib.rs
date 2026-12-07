@@ -239,6 +239,12 @@ pub fn ssh_mount(
         .arg(format!("{}:127.0.0.1:{}", port, port))
         .arg(ssh_host)
         .arg(&cmd)
+        .arg("-o")
+        .arg("ExitOnForwardFailure=yes")
+        .arg("-o")
+        .arg("ServerAliveInterval=30")
+        .arg("-o")
+        .arg("ServerAliveCountMax=3")
         .stderr(Stdio::piped());
 
     let mut ssh_mount_child = ssh_mount.spawn()?;
