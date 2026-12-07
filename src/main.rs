@@ -42,10 +42,10 @@ fn main() -> Result<()> {
             let addr = format!("127.0.0.1:{}", port);
             let url = format!("http://{addr}");
 
+            ssh_check(&ssh_host, &mount_path)?;
+
             let rclone_server_child_guard =
                 rclone_server(&url, &addr, server_flags, &local_path, read_only)?;
-
-            ssh_check(&ssh_host, &mount_path)?;
 
             let ssh_mount_child_guard = ssh_mount(port, &ssh_host, &mount_path, mount_flags, &url)?;
 
