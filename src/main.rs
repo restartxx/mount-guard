@@ -1,4 +1,4 @@
-use std::sync::mpsc;
+use std::{sync::mpsc, thread::sleep, time::Duration};
 
 use anyhow::{Context, Ok, Result, ensure};
 use clap::{CommandFactory, Parser};
@@ -60,9 +60,12 @@ fn main() -> Result<()> {
 
             drop(ssh_mount_child_guard);
             drop(rclone_server_child_guard);
-            for _i in 0..3 {
+            for i in 0..3 {
                 if umount(&mount_path, &ssh_host).ok().is_some() {
                     break;
+                }
+                if i < 2 {
+                    sleep(Duration::from_millis(300));
                 }
             }
             println!("\nSaindo...");
