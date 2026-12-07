@@ -38,7 +38,7 @@ fn main() -> Result<()> {
                 let _ = tx.send(());
             })?;
 
-            let port = random_range(2000..65000);
+            let port: u16 = random_range(2000..65000);
             let addr = format!("127.0.0.1:{}", port);
             let url = format!("http://{addr}");
 

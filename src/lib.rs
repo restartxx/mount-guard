@@ -150,7 +150,7 @@ pub fn rclone_server(
             );
         }
 
-        if let std::result::Result::Ok(resp) = minreq::get(url).send()
+        if let std::result::Result::Ok(resp) = minreq::get(url).with_timeout(1).send()
             && resp.status_code == 200
         {
             println!("rclone esta up!");
@@ -215,7 +215,7 @@ pub fn ssh_check(ssh_host: &str, mount_path: &str) -> Result<()> {
 }
 
 pub fn ssh_mount(
-    port: i32,
+    port: u16,
     ssh_host: &str,
     mount_path: &str,
     mount_flags: Option<String>,
