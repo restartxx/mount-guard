@@ -24,10 +24,10 @@ When you hit `Ctrl+C`, it kills the children, retries `umount`, and leaves nothi
 
 ```mermaid
 flowchart LR
-    A[Local dir<br/>./src] --> B[rclone serve webdav<br/>127.0.0.1:PORT]
-    B --> C[ssh -R PORT:127.0.0.1:PORT<br/>oracle-vm]
-    C --> D[rclone mount<br/>:webdav,url=... on VM]
-    D --> E[/home/ubuntu/mnt/mount-guard<br/>on VM]
+    A["Local dir<br>./src"] --> B["rclone serve webdav<br>127.0.0.1:PORT"]
+    B --> C["ssh -R PORT:127.0.0.1:PORT<br>oracle-vm"]
+    C --> D["rclone mount<br>:webdav,url=... on VM"]
+    D --> E["/home/ubuntu/mnt/mount-guard<br>on VM"]
 ```
 
 ## Features
@@ -128,21 +128,3 @@ cargo test
 ## License
 
 MIT — see [LICENSE](LICENSE).
-```
-
-### Depois é só LICENSE + commit
-
-Cria um `LICENSE` com MIT também, rapidinho:
-
-```bash
-# no GitHub, quando tu criar o repo, ele tem botão de Add LICENSE -> MIT
-# ou cria local com teu nome e ano
-```
-
-Aí commita os 2 juntos:
-
-```bash
-git add README.md LICENSE
-git commit -m "docs: add README and LICENSE"
-git push
-```
